@@ -8,6 +8,7 @@ from face.parser import Parser, Flag, PosArgSpec
 from face.helpers import HelpHandler
 from face.middleware import (inject,
                              get_arg_names,
+                             INNER_NAME,
                              is_middleware,
                              face_middleware,
                              check_middleware,
@@ -125,6 +126,10 @@ class Command(Parser):
         group: An optional string group name for display
            in help output. See CommandGroup for the recommended way
            to group multiple subcommands.
+
+    Raises:
+        TypeError: If the handler accepts ``next_``, which is reserved
+           for middleware.
     """
     def __init__(self, 
                  func: Optional[Callable],
@@ -152,7 +157,9 @@ class Command(Parser):
 
         self.help_handler = help
 
-        # TODO: if func is callable, check that "next_" isn't taken
+        # Only middleware receives a continuation to the next callable.
+        if callable(func) and INNER_NAME in get_arg_names(func):
+            raise TypeError(f'command handler parameter "{INNER_NAME}" is reserved for middleware')
         self._path_func_map = OrderedDict()
         self._path_func_map[()] = func
 

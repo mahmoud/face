@@ -2,7 +2,7 @@ import time
 
 import pytest
 
-from face import face_middleware, Command, Flag
+from face import face_middleware, Command, CommandGroup, Flag
 
 
 def test_mw_basic_sig():
@@ -30,15 +30,52 @@ def test_no_provides():
         return next_()
 
 
-def test_next_reserved():
-    def bad_cmd(next_):
-        return
+class _NextHandler:
+    def __call__(self, next_):
+        return next_
 
-    cmd = Command(bad_cmd)
+    def handle(self, next_=None):
+        return next_
 
-    with pytest.raises(NameError):
-        cmd.run(['bad_cmd'])
 
+@pytest.mark.parametrize('handler', [
+    pytest.param(lambda next_: None, id='required'),
+    pytest.param(lambda next_=None: None, id='defaulted'),
+    pytest.param(lambda *, next_: None, id='keyword-only'),
+    pytest.param(lambda *, next_=None: None, id='keyword-only-defaulted'),
+    pytest.param(_NextHandler(), id='callable-instance'),
+    pytest.param(_NextHandler().handle, id='bound-method'),
+])
+def test_next_reserved(handler):
+    """Reject middleware-only dependencies before preparing or running a command."""
+    with pytest.raises(TypeError, match='next_.*reserved.*middleware'):
+        Command(handler, name='bad_cmd')
+
+
+@pytest.mark.parametrize('parent', [Command, CommandGroup])
+def test_next_reserved_subcommand(parent):
+    """Adding a raw handler as a subcommand uses the same validation."""
+    root = Command(None, name='root') if parent is Command else CommandGroup('group')
+    with pytest.raises(TypeError, match='next_.*reserved.*middleware'):
+        root.add(lambda next_: None, name='bad_cmd')
+
+
+def test_next_middleware_control():
+    """The reserved name still works for middleware around an ordinary handler."""
+    calls = []
+
+    @face_middleware(provides='value')
+    def middleware(next_):
+        calls.append('middleware')
+        return next_(value=42)
+
+    def handler(value):
+        calls.append('handler')
+        return value
+
+    cmd = Command(handler, middlewares=[middleware])
+    assert cmd.run(['handler']) == 42
+    assert calls == ['middleware', 'handler']
 
 
 def test_mw_unres():

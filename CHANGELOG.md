@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject command handlers accepting the middleware-only `next_` parameter
+  at construction time, instead of reporting an unresolved dependency at run time
 - Accept `multi='overwrite'` as an undocumented alias for `multi='override'`,
   matching a longstanding typo in the `Flag` docstring
 - Fix the `Flag` docstring to spell the shortcut `'override'`, and drop the

@@ -13,6 +13,7 @@ from face.utils import (ERROR,
                         flag_to_identifier,
                         normalize_flag_name,
                         process_command_name,
+                        escape_control_chars,
                         get_minimal_executable)
 from face.errors import (FaceException,
                          ArgumentParseError,
@@ -887,7 +888,7 @@ class Parser:
                 with open(path_or_file, 'r', encoding='utf-8') as f:
                     ff_text = f.read()
             except (UnicodeError, OSError) as ee:
-                raise ArgumentParseError(f'failed to load flagfile "{path}", got: {ee!r}')
+                raise ArgumentParseError(f'failed to load flagfile "{escape_control_chars(path)}", got: {ee!r}')
         if path in res_map:
             # we've already seen this file
             return res_map
@@ -909,7 +910,7 @@ class Parser:
                     self._parse_flagfile(cmd_flag_map, value, res_map=ret)
 
             except FaceException as fe:
-                fe.args = (fe.args[0] + f' (on line {lineno} of flagfile "{path}")',)
+                fe.args = (fe.args[0] + f' (on line {lineno} of flagfile "{escape_control_chars(path)}")',)
                 raise
 
         return ret
@@ -941,7 +942,7 @@ class Parser:
                 ff_paths = []
                 for ff_path, ff_value_map in flagfile_map.items():
                     if flag_name in ff_value_map:
-                        ff_paths.append(ff_path)
+                        ff_paths.append(escape_control_chars(ff_path))
                 if ff_paths:
                     ff_label = 'flagfiles' if len(ff_paths) > 1 else 'flagfile'
                     msg = ('\n\t(check %s with definitions for flag "%s": %s)'

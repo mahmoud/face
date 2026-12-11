@@ -187,6 +187,20 @@ def get_type_desc(parse_as):
     return 'with', repr(parse_as)
 
 
+# C0 and C1 control characters. echo() only strips ANSI sequences when
+# the output is not a tty, so control characters in a parsed value would
+# otherwise be written straight through to the terminal.
+_CONTROL_CHAR_MAP = {c: '\\x%02x' % c
+                     for c in list(range(0x20)) + list(range(0x7f, 0xa0))}
+
+
+def escape_control_chars(text):
+    """Escape control characters in *text*, for values read from argv or a
+    flagfile which get echoed back in an error message.
+    """
+    return text.translate(_CONTROL_CHAR_MAP)
+
+
 def unwrap_text(text):
     """Turn wrapped text into flowing paragraphs, ready for rewrapping by
     the console, browser, or textwrap.

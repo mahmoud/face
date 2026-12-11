@@ -36,7 +36,7 @@ class InvalidSubcommand(ArgumentParseError):
         # TODO: add edit distance calculation
         valid_subcmds = unique([path[:1][0] for path in prs.subprs_map.keys()])
         msg = ('unknown subcommand "%s", choose from: %s'
-               % (subcmd_name, ', '.join(valid_subcmds)))
+               % (face.utils.escape_control_chars(subcmd_name), ', '.join(valid_subcmds)))
         return cls(msg)
 
 
@@ -49,6 +49,7 @@ class UnknownFlag(ArgumentParseError):
         # TODO: add edit distance calculation
         valid_flags = unique([face.utils.format_flag_label(flag) for flag in
                               cmd_flag_map.values() if not flag.display.hidden])
+        flag_name = face.utils.escape_control_chars(flag_name)
         msg = f"unknown flag \"{flag_name}\", choose from: {', '.join(valid_flags)}"
         return cls(msg)
 

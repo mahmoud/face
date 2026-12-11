@@ -188,6 +188,34 @@ def test_search_prs_errors():
     return
 
 
+def test_error_msg_control_chars(tmpdir):
+    # parse errors echo the offending token back, so control characters
+    # in it must not reach the terminal
+    prs = get_search_command(as_parser=True)
+
+    with raises(UnknownFlag) as exc_info:
+        prs.parse(['search', 'rg', '--\x1b[2Kgotcha'])
+    assert '\x1b' not in exc_info.value.args[0]
+    assert '\\x1b[2Kgotcha' in exc_info.value.args[0]
+
+    with raises(InvalidSubcommand) as exc_info:
+        prs.parse(['search', '\x1b[2Kgotcha'])
+    assert '\x1b' not in exc_info.value.args[0]
+
+    # same tokens, by way of a flagfile's contents
+    flagfile = tmpdir.join('ctrl.flags')
+    flagfile.write_text('--\x1b[2Kgotcha\n', 'utf-8')
+    with raises(UnknownFlag) as exc_info:
+        prs.parse(['search', 'rg', '--flagfile', str(flagfile)])
+    assert '\x1b' not in exc_info.value.args[0]
+
+    nested = tmpdir.join('nested.flags')
+    nested.write_text('--flagfile "/no/such/\x1b[2Kdir"\n', 'utf-8')
+    with raises(ArgumentParseError) as exc_info:
+        prs.parse(['search', 'rg', '--flagfile', str(nested)])
+    assert '\x1b' not in exc_info.value.args[0]
+
+
 def test_search_flagfile():
     prs = get_search_command(as_parser=True)
 

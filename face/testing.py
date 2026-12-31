@@ -250,10 +250,12 @@ class CommandChecker:
             _sync_env(os.environ, old_env)
 
             # see note above
-            tmp_stdout.flush()
-            tmp_stderr.flush()
-            sys.stdin, sys.stdout, sys.stderr = old_stdin, old_stdout, old_stderr
-            getpass.getpass = old_getpass
+            try:
+                tmp_stdout.flush()
+                tmp_stderr.flush()
+            finally:
+                sys.stdin, sys.stdout, sys.stderr = old_stdin, old_stdout, old_stderr
+                getpass.getpass = old_getpass
 
         return
 

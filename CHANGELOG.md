@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Restore the original streams and password prompt after a command closes a
+  captured output stream in `CommandChecker`.
+
 - Accept `multi='overwrite'` as an undocumented alias for `multi='override'`,
   matching a longstanding typo in the `Flag` docstring
 - Fix the `Flag` docstring to spell the shortcut `'override'`, and drop the
